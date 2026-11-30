@@ -1,76 +1,74 @@
 // ==========================================
-// ANIME ROYALE - bot.js
-// IA simples do jogador BOT
+// ANIME ROYALE - bot.js (V0.1)
 // ==========================================
 
 let botTimer = null;
 
 function iniciarBot() {
   if (botTimer) clearInterval(botTimer);
-  botTimer = setInterval(decidirBot, 2000); // pensa a cada 2s
+  botTimer = setInterval(decidirBot, 1800);
+}
+
+function pararBot() {
+  if (botTimer) clearInterval(botTimer);
+  botTimer = null;
 }
 
 function decidirBot() {
   if (!estado.rodando) return;
-  if (estado.elixir < 2) return; // sem elixir mínimo
+  if (estado.elixir < 2) return;
 
-  // ameaça: tropas do jogador no campo do bot (y < 50)
-  const ameacas = estado.tropas.filter(
-    t => t.lado === "jog" && t.hp > 0 && t.y < 55
-  );
+  const deck = CARTAS_FREE; // bot usa todas
+  const ameacas = estado.tropas.filter(t => t.lado === "jog" && t.hp > 0 && t.y < 60);
 
-  let escolha = null;
-  let alvoY = 25;
+  let escolha = null, alvoY = 25, alvoX = 50;
 
   if (ameacas.length > 0) {
-    // DEFENDER: escolhe carta que countera a ameaça
     const ameaca = ameacas[0];
-    alvoY = ameaca.y + 5;
+    alvoY = Math.max(15, ameaca.y - 8);
+    alvoX = ameaca.x;
 
-    // se ameaça é voador, só arqueiro serve
     if (ameaca.carta.isVoador()) {
-      escolha = estado.maoBot.find(c => c.tipo === TIPO.ATIRADOR && estado.elixir >= c.custo);
+      escolha = deck.find(c => c.tipo === TIPO.ATIRADOR && estado.elixir >= c.custo);
     } else {
-      // prefere combatente/assassino barato, senão tank
-      const opcoes = estado.maoBot.filter(c => estado.elixir >= c.custo && !c.isDemolidor());
-      opcoes.sort((a, b) => {
-        const scoreA = (a.tipo === TIPO.COMBATENTE || a.tipo === TIPO.ASSASSINO) ? -1 : 0;
-        const scoreB = (b.tipo === TIPO.COMBATENTE || b.tipo === TIPO.ASSASSINO) ? -1 : 0;
-        return scoreA - scoreB || a.custo - b.custo;
-      });
+      const opcoes = deck.filter(c => estado.elixir >= c.custo && !c.isDemolidor());
+      opcoes.sort((a,b) => prioridadeDefesa(b) - prioridadeDefesa(a) || a.custo - b.custo);
       escolha = opcoes[0];
     }
   } else {
-    // ATACAR: manda tropa ofensiva
-    const opcoes = estado.maoBot.filter(c => estado.elixir >= c.custo);
-    // prefere tanque/combatente se tiver elixir sobrando
-    opcoes.sort((a, b) => {
-      const pref = (c) => c.tipo === TIPO.TANK ? 2 : c.tipo === TIPO.COMBATENTE ? 1 : 0;
-      return pref(b) - pref(a);
-    });
+    const opcoes = deck.filter(c => estado.elixir >= c.custo);
+    opcoes.sort((a,b) => prioridadeAtaque(b) - prioridadeAtaque(a));
     escolha = opcoes[0];
-    alvoY = 25;
+    alvoY = 25; alvoX = Math.random() < 0.5 ? 20 : 80;
   }
 
-  if (escolha) {
-    // invoca do lado do bot
-    invocarCartaBot(escolha, alvoY);
-  }
+  if (escolha) invocarCartaBot(escolha, alvoX, alvoY);
 }
 
-function invocarCartaBot(carta, y) {
+function prioridadeDefesa(c) {
+  if (c.tipo === TIPO.COMBATENTE) return 3;
+  if (c.tipo === TIPO.ASSASSINO) return 2;
+  if (c.tipo === TIPO.TANK) return 1;
+  return 0;
+}
+function prioridadeAtaque(c) {
+  if (c.tipo === TIPO.TANK) return 3;
+  if (c.tipo === TIPO.COMBATENTE) return 2;
+  if (c.tipo === TIPO.ATIRADOR) return 1;
+  return 0;
+}
+
+function invocarCartaBot(carta, x, y) {
   if (estado.elixir < carta.custo) return;
   estado.elixir -= carta.custo;
   atualizarHUD();
-
-  const x = 50;
-  for (let i = 0; i < carta.quantidade; i++) {
+  const qtd = carta.quantidade;
+  for (let i = 0; i < qtd; i++) {
     estado.tropas.push({
       id: estado.proximoId++,
-      carta,
-      lado: "bot",
-      x: x + (i - (carta.quantidade - 1) / 2) * 8,
-      y: y + (Math.random() * 6 - 3),
+      carta, lado: "bot",
+      x: (x ?? 50) + (i - (qtd-1)/2) * 6,
+      y: (y ?? 25) + (Math.random()*4 - 2),
       hp: carta.hp,
       cooldownAtk: 0,
     });
@@ -78,9 +76,3 @@ function invocarCartaBot(carta, y) {
   log(`BOT invocou ${carta.nome}`);
   renderizarMao();
 }
-
-// inicia o bot junto com a partida
-window.addEventListener("load", () => {
-  // espera sistemas.js iniciar
-  setTimeout(iniciarBot, 500);
-});
