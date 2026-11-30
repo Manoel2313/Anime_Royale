@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Anime Royale - V0.1</title>
+  <title>Anime Royale - V0.2</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,9 +15,10 @@
     <div id="loading-pct">0%</div>
   </div>
 
-  <!-- ===== MENU PRINCIPAL ===== -->
+  <!-- ===== MENU ===== -->
   <div id="tela-menu" class="tela">
     <h1 class="logo">ANIME ROYALE</h1>
+    <div id="moedas-menu">💰 <span id="moedas-valor">0</span></div>
     <div class="menu-botoes">
       <button class="btn-menu" id="btn-jogar">JOGAR</button>
       <button class="btn-menu" id="btn-deck">DECK</button>
@@ -27,7 +28,7 @@
     <div id="menu-aviso"></div>
   </div>
 
-  <!-- ===== TELA DECK ===== -->
+  <!-- ===== DECK ===== -->
   <div id="tela-deck" class="tela">
     <h1 class="logo">SEU DECK <span id="deck-contador">0/6</span></h1>
     <div id="deck-slots"></div>
@@ -36,7 +37,7 @@
     <button class="btn-menu" id="btn-voltar-deck">VOLTAR</button>
   </div>
 
-  <!-- ===== TELA PARTIDA ===== -->
+  <!-- ===== PARTIDA ===== -->
   <div id="tela-partida" class="tela">
     <div id="hud-topo">
       <div id="timer">05:00</div>
@@ -45,31 +46,36 @@
         <span class="coroa bot">👑 <span id="coroa-bot">0</span></span>
       </div>
       <div id="elixir-container">
-        <div id="elixir-barra"><div id="elixir-fill"></div></div>
-        <span id="elixir-num">5</span>
+        <div class="elixir-grupo">
+          <span class="elixir-label jog">VOCÊ</span>
+          <div class="elixir-barra"><div class="elixir-fill jog" id="elixir-fill-jog"></div></div>
+          <span class="elixir-num jog" id="elixir-num-jog">5</span>
+        </div>
+        <div class="elixir-grupo">
+          <span class="elixir-label bot">BOT</span>
+          <div class="elixir-barra"><div class="elixir-fill bot" id="elixir-fill-bot"></div></div>
+          <span class="elixir-num bot" id="elixir-num-bot">5</span>
+        </div>
       </div>
     </div>
 
+    <!-- ARENA: torres DENTRO do campo -->
     <div id="arena">
-      <!-- Torres do BOT (topo) -->
-      <div class="linha-torres topo">
-        <div class="torre menor" id="torre-bot-esq" data-lado="bot">🏰<br><span class="hp">2000</span></div>
-        <div class="torre maior" id="torre-bot-rei" data-lado="bot">👑<br><span class="hp">3000</span></div>
-        <div class="torre menor" id="torre-bot-dir" data-lado="bot">🏰<br><span class="hp">2000</span></div>
-      </div>
-
-      <!-- Campo -->
       <div id="campo">
+        <!-- Rio e pontes -->
         <div id="rio"></div>
         <div class="ponte" id="ponte-esq"></div>
         <div class="ponte" id="ponte-dir"></div>
-      </div>
 
-      <!-- Torres do Jogador (baixo) -->
-      <div class="linha-torres baixo">
-        <div class="torre menor" id="torre-jog-esq" data-lado="jog">🏰<br><span class="hp">2000</span></div>
-        <div class="torre maior" id="torre-jog-rei" data-lado="jog">👑<br><span class="hp">3000</span></div>
-        <div class="torre menor" id="torre-jog-dir" data-lado="jog">🏰<br><span class="hp">2000</span></div>
+        <!-- Torres do BOT (topo, DENTRO do campo) -->
+        <div class="torre menor bot" id="torre-bot-esq" style="left:20%;top:6%">🏰<span class="hp">2000</span></div>
+        <div class="torre maior bot" id="torre-bot-rei" style="left:50%;top:6%">👑<span class="hp">3000</span></div>
+        <div class="torre menor bot" id="torre-bot-dir" style="left:80%;top:6%">🏰<span class="hp">2000</span></div>
+
+        <!-- Torres do JOGADOR (base, DENTRO do campo) -->
+        <div class="torre menor jog" id="torre-jog-esq" style="left:20%;top:94%">🏰<span class="hp">2000</span></div>
+        <div class="torre maior jog" id="torre-jog-rei" style="left:50%;top:94%">👑<span class="hp">3000</span></div>
+        <div class="torre menor jog" id="torre-jog-dir" style="left:80%;top:94%">🏰<span class="hp">2000</span></div>
       </div>
     </div>
 
