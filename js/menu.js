@@ -1,6 +1,5 @@
 // ==========================================
-// ANIME ROYALE - menu.js (V0.1)
-// Loading, menu, deck editável
+// ANIME ROYALE - menu.js (V0.2)
 // ==========================================
 
 const CORES_FUNDO = [
@@ -8,16 +7,13 @@ const CORES_FUNDO = [
   "#2e1a2e", "#1a2e2e", "#2e2e1a", "#1a1a2e",
 ];
 
-// ---------- LOADING ----------
 function rodarLoading() {
   const tela = document.getElementById("tela-loading");
   tela.classList.add("ativa");
   const fill = document.getElementById("barra-fill");
   const pct = document.getElementById("loading-pct");
-
   let progresso = 0;
-  const totalMs = 10000;
-  const passoMs = 50;
+  const totalMs = 10000, passoMs = 50;
   const passoPct = 100 / (totalMs / passoMs);
   let corIdx = 0;
 
@@ -26,7 +22,6 @@ function rodarLoading() {
     if (progresso >= 100) progresso = 100;
     fill.style.width = progresso + "%";
     pct.textContent = Math.floor(progresso) + "%";
-    // troca de cor a cada ~8%
     if (Math.floor(progresso) % 12 === 0) {
       corIdx = (corIdx + 1) % CORES_FUNDO.length;
       tela.style.background = CORES_FUNDO[corIdx];
@@ -42,9 +37,17 @@ function irParaMenu() {
   document.getElementById("tela-loading").classList.remove("ativa");
   document.getElementById("tela-menu").classList.add("ativa");
   atualizarContadorDeck();
+  atualizarMoedasMenu();
 }
 
-// ---------- MENU ----------
+function atualizarMoedasMenu() {
+  const el = document.getElementById("moedas-valor");
+  if (el) {
+    const m = parseInt(localStorage.getItem("animeRoyaleMoedas") || "0", 10);
+    el.textContent = m;
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-jogar").onclick = tentarJogar;
   document.getElementById("btn-deck").onclick = abrirDeck;
@@ -91,11 +94,10 @@ function sairPartida() {
   document.getElementById("tela-partida").classList.remove("ativa");
   document.getElementById("tela-menu").classList.add("ativa");
   atualizarContadorDeck();
+  atualizarMoedasMenu();
 }
 
-// ---------- DECK UI ----------
 function renderizarDeckUI() {
-  // slots
   const slots = document.getElementById("deck-slots");
   slots.innerHTML = "";
   for (let i = 0; i < 6; i++) {
@@ -119,7 +121,6 @@ function renderizarDeckUI() {
     slots.appendChild(div);
   }
 
-  // coleção
   const col = document.getElementById("colecao");
   col.innerHTML = "";
   for (const carta of CARTAS_FREE) {
@@ -135,7 +136,6 @@ function renderizarDeckUI() {
     if (!usada) div.onclick = () => adicionarAoDeck(carta.nome);
     col.appendChild(div);
   }
-
   document.getElementById("deck-contador").textContent = `${deckJogador.length}/6`;
 }
 
@@ -145,18 +145,15 @@ function adicionarAoDeck(nome) {
   deckJogador.push(nome);
   renderizarDeckUI();
 }
-
 function removerDoDeck(nome) {
   deckJogador = deckJogador.filter(n => n !== nome);
   renderizarDeckUI();
 }
-
 function atualizarContadorDeck() {
   const el = document.getElementById("deck-contador");
   if (el) el.textContent = `${deckJogador.length}/6`;
 }
 
-// ---------- PERSISTÊNCIA ----------
 function salvarDeck() {
   try { localStorage.setItem("animeRoyaleDeck", JSON.stringify(deckJogador)); } catch(e) {}
 }
