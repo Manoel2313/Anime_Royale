@@ -1,206 +1,243 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
 body {
-  font-family: monospace;
-  background: #1a1a2e;
+  font-family: 'Press Start 2P', monospace; /* Fonte pixelada pra dar cara de jogo */
+  background: #0f111a;
   color: #eee;
   text-align: center;
-  padding: 10px;
-  overflow-x: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  overflow: hidden;
 }
 
 h1.logo {
-  font-size: 28px; color: #ffcc00;
+  font-size: 24px; color: #ffcc00;
   margin: 20px 0; letter-spacing: 2px;
-  text-shadow: 0 0 10px #ffcc00aa;
+  text-shadow: 3px 3px 0 #aa0000;
 }
-.subtitulo { font-size: 14px; color: #88ccff; margin: 10px 0 6px; }
+.subtitulo { font-size: 12px; color: #88ccff; margin: 15px 0 10px; }
 
-.tela { display: none; min-height: 80vh; }
-.tela.ativa { display: block; }
+.tela { display: none; width: 100%; max-width: 500px; height: 100vh; flex-direction: column; align-items: center; position: relative; }
+.tela.ativa { display: flex; }
 
 /* ===== LOADING ===== */
-#tela-loading {
-  display: none; flex-direction: column;
-  align-items: center; justify-content: center;
-  min-height: 90vh; transition: background 0.5s;
-}
-#tela-loading.ativa { display: flex; }
-
+#tela-loading { justify-content: center; }
 #barra-loading {
-  width: 300px; height: 22px;
-  background: #333; border-radius: 11px;
+  width: 300px; height: 24px;
+  background: #222; border-radius: 12px;
   overflow: hidden; margin-top: 20px;
-  border: 2px solid #555;
+  border: 3px solid #444; position: relative;
 }
 #barra-fill {
   height: 100%; width: 0%;
   background: linear-gradient(90deg, #b100ff, #ff00cc);
   transition: width 0.1s;
 }
-#loading-pct { margin-top: 10px; color: #00ffcc; font-size: 16px; }
+#loading-pct { margin-top: 15px; color: #00ffcc; font-size: 14px; }
 
 /* ===== MENU ===== */
 #moedas-menu {
-  color: #ffcc00; font-size: 18px;
+  color: #ffcc00; font-size: 14px;
   background: #16213e; display: inline-block;
-  padding: 6px 16px; border-radius: 20px;
-  border: 2px solid #ffcc00; margin: 8px 0;
+  padding: 8px 16px; border-radius: 20px;
+  border: 3px solid #ffcc00; margin: 10px 0;
+  box-shadow: 0 4px 0 #aa8800;
 }
 .menu-botoes {
   display: flex; flex-direction: column;
-  gap: 12px; max-width: 240px; margin: 30px auto;
+  gap: 15px; width: 100%; max-width: 250px; margin: 30px auto;
 }
 .btn-menu {
-  background: #16213e; border: 2px solid #b100ff;
-  color: #ffcc00; padding: 14px; font-size: 16px;
-  font-family: monospace; border-radius: 8px;
-  cursor: pointer; transition: all 0.2s;
+  background: #16213e; border: 3px solid #b100ff;
+  color: #ffcc00; padding: 15px; font-size: 12px;
+  font-family: inherit; border-radius: 8px;
+  cursor: pointer; transition: all 0.1s;
+  box-shadow: 0 6px 0 #550077;
 }
-.btn-menu:hover { background: #b100ff; color: #fff; }
-#menu-aviso { color: #ff5555; margin-top: 10px; height: 20px; }
+.btn-menu:hover { background: #b100ff; color: #fff; transform: translateY(2px); box-shadow: 0 4px 0 #550077; }
+.btn-menu:active { transform: translateY(6px); box-shadow: none; }
+#menu-aviso { color: #ff5555; font-size: 10px; margin-top: 10px; min-height: 20px; }
 
 /* ===== DECK ===== */
 #deck-slots, #colecao {
   display: flex; flex-wrap: wrap;
   justify-content: center; gap: 8px;
-  max-width: 700px; margin: 10px auto;
-  min-height: 100px;
+  margin: 10px 0; width: 100%;
 }
 .slot-deck, .carta-colecao {
-  width: 100px; min-height: 90px;
-  border-radius: 8px; padding: 6px; font-size: 11px;
+  width: 90px; height: 100px;
+  border-radius: 6px; padding: 5px; font-size: 8px;
+  display: flex; flex-direction: column; justify-content: space-between;
 }
 .slot-deck {
-  border: 2px dashed #555; background: #0f0f1a;
-  display: flex; align-items: center; justify-content: center;
+  border: 2px dashed #444; background: #111;
+  align-items: center; justify-content: center;
   color: #555;
 }
 .slot-deck.preenchido {
-  border: 2px solid #b100ff; background: #16213e;
-  color: #eee; cursor: pointer;
+  border: 2px solid #b100ff; background: #1a1a3e; color: #eee; cursor: pointer;
+  box-shadow: inset 0 0 10px #b100ff44;
 }
-.carta-colecao { border: 2px solid #00aaff; background: #16213e; cursor: pointer; }
+.carta-colecao { border: 2px solid #00aaff; background: #1a1a3e; cursor: pointer; }
 .carta-colecao.usada { opacity: 0.3; cursor: not-allowed; }
-.slot-deck .nome, .carta-colecao .nome { color: #ffcc00; font-weight: bold; font-size: 12px; }
-.slot-deck .custo, .carta-colecao .custo { color: #ff00cc; }
-.slot-deck .tipo, .carta-colecao .tipo { color: #88ccff; font-size: 9px; }
-#deck-contador { color: #00ffcc; font-size: 16px; }
+.slot-deck .nome, .carta-colecao .nome { color: #ffcc00; font-weight: bold; font-size: 10px; line-height: 1.2; }
+.slot-deck .custo, .carta-colecao .custo { color: #ff00cc; font-size: 12px; font-weight: bold; }
+.slot-deck .tipo, .carta-colecao .tipo { color: #88ccff; font-size: 8px; }
+#deck-contador { color: #00ffcc; font-size: 14px; }
 
-/* ===== PARTIDA ===== */
+/* ===== PARTIDA (ARENA E HUD) ===== */
+#tela-partida { justify-content: space-between; padding: 10px; }
+
 #hud-topo {
   display: flex; justify-content: space-between; align-items: center;
-  max-width: 600px; margin: 0 auto 8px;
-  padding: 8px; background: #16213e; border-radius: 6px;
-  flex-wrap: wrap; gap: 6px;
+  width: 100%; padding: 10px; background: #111;
+  border-radius: 10px; border: 2px solid #333;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5); margin-bottom: 10px;
 }
-#timer { font-size: 18px; color: #00ffcc; min-width: 60px; }
-#coroas { display: flex; gap: 12px; font-size: 14px; }
-.coroa.jog { color: #00aaff; }
-.coroa.bot { color: #ff3333; }
+#timer { font-size: 18px; color: #fff; text-shadow: 2px 2px 0 #000; }
+#coroas { display: flex; gap: 20px; font-size: 16px; }
+.coroa.jog { color: #00aaff; text-shadow: 0 0 5px #00aaff; }
+.coroa.bot { color: #ff3333; text-shadow: 0 0 5px #ff3333; }
 
-#elixir-container { display: flex; gap: 12px; }
-.elixir-grupo { display: flex; align-items: center; gap: 4px; }
-.elixir-label { font-size: 9px; font-weight: bold; }
-.elixir-label.jog { color: #00aaff; }
-.elixir-label.bot { color: #ff3333; }
-.elixir-barra {
-  width: 70px; height: 12px;
-  background: #333; border-radius: 6px; overflow: hidden;
-}
-.elixir-fill { height: 100%; width: 50%; transition: width 0.2s; }
-.elixir-fill.jog { background: linear-gradient(90deg, #00aaff, #00ffcc); }
-.elixir-fill.bot { background: linear-gradient(90deg, #ff3333, #ff8800); }
-.elixir-num { font-weight: bold; font-size: 12px; }
-.elixir-num.jog { color: #00ffcc; }
-.elixir-num.bot { color: #ff8800; }
-
-#arena {
-  max-width: 600px; margin: 0 auto;
-  background: #2a2a4a; border: 2px solid #444;
-  border-radius: 8px; padding: 6px;
+#arena-container {
+  flex: 1; width: 100%; display: flex; justify-content: center; align-items: center;
+  perspective: 1000px;
 }
 
 #campo {
-  position: relative;
-  height: 480px;  /* proporção 15:45 = 1:3 → 160:480 */
-  background: #2e5c2e;
-  border-radius: 6px;
+  width: 100%; height: 100%; max-height: 70vh;
+  background: #4CAF50; /* Verde grama */
+  background-image: 
+    radial-gradient(#66bb6a 15%, transparent 16%),
+    radial-gradient(#66bb6a 15%, transparent 16%);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+  border-radius: 12px;
+  border: 8px solid #2E7D32; /* Borda de "matagal" */
+  box-shadow: inset 0 0 50px rgba(0,0,0,0.5), 0 10px 20px rgba(0,0,0,0.6);
+  position: relative; overflow: hidden;
+}
+
+/* Caminhos de terra */
+.caminho {
+  position: absolute; background: #D7CCC8;
+  height: 100%; width: 50px;
+  box-shadow: inset 0 0 10px #A1887F;
+  opacity: 0.6;
+}
+.lane-esq { left: 20%; transform: translateX(-50%); }
+.lane-dir { right: 20%; transform: translateX(50%); }
+.lane-centro { left: 50%; transform: translateX(-50%); width: 80px; opacity: 0.3; }
+
+/* Rio */
+#rio {
+  position: absolute; top: 50%; left: 0; right: 0;
+  height: 40px; transform: translateY(-50%);
+  background: repeating-linear-gradient(45deg, #0288D1, #0288D1 10px, #039BE5 10px, #039BE5 20px);
+  border-top: 4px solid #81D4FA; border-bottom: 4px solid #81D4FA;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 1;
+}
+
+/* Pontes */
+.ponte {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 80px; height: 44px;
+  background: #8D6E63; border: 3px solid #5D4037;
+  border-radius: 4px; z-index: 2;
+  box-shadow: 0 4px 0 #3E2723;
+}
+#ponte-esq { left: 20%; transform: translate(-50%, -50%); }
+#ponte-dir { left: 80%; transform: translate(-50%, -50%); }
+
+/* Torres */
+.torre {
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 5; width: 60px; height: 60px;
+}
+.torre.maior { width: 80px; height: 80px; }
+.torre-emoji {
+  font-size: 40px; filter: drop-shadow(0 10px 5px rgba(0,0,0,0.5));
+  transition: all 0.2s;
+}
+.torre.maior .torre-emoji { font-size: 60px; }
+.torre.bot .torre-emoji { filter: hue-rotate(330deg) drop-shadow(0 10px 5px rgba(0,0,0,0.5)); } /* Vermelho */
+.torre.jog .torre-emoji { filter: hue-rotate(190deg) drop-shadow(0 10px 5px rgba(0,0,0,0.5)); } /* Azul */
+
+.torre .hp {
+  position: absolute; top: -15px;
+  background: #000; color: #0f0; font-size: 10px;
+  padding: 2px 6px; border-radius: 10px;
+  border: 1px solid #333; opacity: 0.8;
+}
+
+/* Tropas */
+.tropa {
+  position: absolute; font-size: 24px;
+  transition: left 0.1s linear, top 0.1s linear;
+  z-index: 4; transform: translate(-50%, -50%);
+  filter: drop-shadow(0 5px 3px rgba(0,0,0,0.5));
+}
+.tropa.jog { filter: drop-shadow(0 0 5px #00aaff) drop-shadow(0 5px 3px rgba(0,0,0,0.5)); }
+.tropa.bot { filter: drop-shadow(0 0 5px #ff3333) drop-shadow(0 5px 3px rgba(0,0,0,0.5)); }
+.tropa .hp-mini {
+  position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+  font-size: 8px; color: #fff; background: rgba(0,0,0,0.7);
+  padding: 0 4px; border-radius: 4px; white-space: nowrap;
+}
+
+/* ===== HUD INFERIOR ===== */
+#hud-inferior {
+  width: 100%; background: #1a1a2e;
+  border-top: 4px solid #0f0f1a;
+  border-radius: 10px 10px 0 0;
+  padding: 10px; box-shadow: 0 -5px 15px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+#barra-elixir-container {
+  position: relative; width: 100%; height: 20px;
+  background: #000; border-radius: 10px; border: 2px solid #333;
   overflow: hidden;
 }
+#elixir-fill-jog {
+  position: absolute; top:0; left:0; height:100%;
+  background: linear-gradient(90deg, #b100ff, #ff00cc);
+  transition: width 0.2s; width: 50%;
+}
+#elixir-fill-bot { display: none; } /* Oculto visualmente pra simplificar, mas mantido no código */
 
-#rio {
-  position: absolute;
-  top: 50%; left: 0; right: 0;
-  height: 20px; transform: translateY(-50%);
-  background: linear-gradient(180deg, #1e4a6e, #4fc3f7, #1e4a6e);
-  opacity: 0.8;
+#elixir-num-jog {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  color: #fff; font-size: 12px; font-weight: bold; text-shadow: 1px 1px 2px #000;
 }
-
-.ponte {
-  position: absolute;
-  top: 50%; transform: translateY(-50%);
-  width: 70px; height: 24px;
-  background: #8b6b3a; border: 2px solid #5a4520;
-  border-radius: 4px; z-index: 1;
-}
-#ponte-esq { left: 20%; }
-#ponte-dir { right: 20%; }
-
-/* TORRES DENTRO DO CAMPO */
-.torre {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 6px; border-radius: 6px;
-  font-size: 18px; text-align: center;
-  border: 2px solid #777;
-  z-index: 2;
-  min-width: 50px;
-}
-.torre.menor { background: #555; }
-.torre.maior { background: #665500; border-color: #ffcc00; min-width: 65px; font-size: 22px; }
-.torre.bot { box-shadow: 0 0 8px #ff3333aa; }
-.torre.jog { box-shadow: 0 0 8px #00aaffaa; }
-.torre .hp {
-  display: block; font-size: 10px;
-  color: #0f0; margin-top: 2px;
-}
-
-.tropa {
-  position: absolute;
-  font-size: 20px;
-  transition: left 0.1s linear, top 0.1s linear;
-  z-index: 3;
-  transform: translate(-50%, -50%);
-  text-align: center;
-}
-.tropa.jog { filter: drop-shadow(0 0 3px #00aaff); }
-.tropa.bot { filter: drop-shadow(0 0 3px #ff3333); }
-.tropa .hp-mini {
-  font-size: 8px; color: #0f0;
-  display: block; text-align: center;
-}
+#elixir-num-bot { display: none; } /* Inimigo não mostra mana na tela por padrão no CR */
 
 #mao {
-  max-width: 600px; margin: 8px auto;
-  display: flex; justify-content: center;
-  gap: 6px; flex-wrap: wrap;
+  display: flex; justify-content: center; gap: 6px; width: 100%;
 }
 .carta {
-  background: #16213e; border: 2px solid #b100ff;
-  border-radius: 6px; padding: 6px; width: 90px;
-  cursor: pointer; font-size: 11px;
+  background: #16213e; border: 3px solid #b100ff;
+  border-radius: 8px; padding: 5px; width: 80px; height: 100px;
+  cursor: pointer; font-size: 9px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: 0 4px 0 #550077; transition: all 0.1s;
 }
-.carta:hover { background: #1f2b4e; }
-.carta.bloqueada { opacity: 0.4; cursor: not-allowed; }
-.carta .nome { font-weight: bold; color: #ffcc00; font-size: 12px; }
-.carta .custo { color: #ff00cc; }
-.carta .tipo { color: #88ccff; font-size: 9px; }
+.carta:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #550077; }
+.carta:active { transform: translateY(4px); box-shadow: none; }
+.carta.bloqueada { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); box-shadow: none; }
+.carta .nome { font-weight: bold; color: #ffcc00; font-size: 10px; line-height: 1.2; }
+.carta .custo { color: #ff00cc; font-size: 14px; font-weight: bold; }
+.carta .tipo { color: #88ccff; font-size: 8px; }
 
 #log {
-  max-width: 600px; margin: 8px auto;
-  background: #0f0f1a; padding: 6px;
-  border-radius: 6px; height: 60px;
-  overflow-y: auto; font-size: 11px;
-  text-align: left; color: #aaa;
+  width: 100%; background: #000; padding: 5px;
+  border-radius: 6px; height: 40px;
+  overflow-y: auto; font-size: 8px;
+  text-align: left; color: #aaa; margin-top: 5px;
+  border: 1px solid #333;
 }
