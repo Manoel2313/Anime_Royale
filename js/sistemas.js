@@ -1,47 +1,47 @@
 // ==========================================
-// ANIME ROYALE - sistemas.js
-// Elixir, arena, torres, turnos, combate
+// ANIME ROYALE - sistemas.js (V0.1)
+// Mapa com rio/pontes, coroas, 5min+prorrogação, IA com pathfinding
 // ==========================================
 
 const CONFIG = {
   elixirInicial: 5,
   elixirMax: 10,
-  elixirIntervalo: 2800,   // ms por +1 elixir
-  duracaoPartida: 180,     // segundos
-  tickMs: 100,             // loop do jogo
-  larguraCampo: 100,       // % normalizado
-  alturaCampo: 100,
+  elixirIntervalo: 2800,
+  duracaoPartida: 300,       // 5 minutos
+  prorrogacao: 60,           // +1 minuto
+  tickMs: 100,
+  rioYMin: 46, rioYMax: 54,  // faixa do rio no campo (%)
+  ponteEsqX: 20, ponteDirX: 80, // centros das pontes
+  ponteLargura: 12,          // % largura
 };
 
 const estado = {
   tempoRestante: CONFIG.duracaoPartida,
+  emProrrogacao: false,
   elixir: CONFIG.elixirInicial,
   rodando: false,
-  tropas: [],          // {personagem, lado, x, y, hp, cooldownAtk}
-  torres: {},          // preenchido em initTorres
-  maoJogador: [],      // cartas disponíveis
-  maoBot: [],
+  tropas: [],
+  torres: {},
+  coroas: { jog: 0, bot: 0 },
   proximoId: 1,
 };
 
-// ---------- TORRES ----------
 function initTorres() {
-  const mk = (lado, pos, hp, principal) => ({
-    lado, pos, hp, hpMax: hp, principal, viva: true
-  });
+  const mk = (lado, pos, hp, maior) => ({ lado, pos, hp, hpMax: hp, maior, viva: true });
   estado.torres = {
-    "bot-esq": mk("bot", "esq", 2000, false),
-    "bot-rei": mk("bot", "rei", 3000, true),
-    "bot-dir": mk("bot", "dir", 2000, false),
-    "jog-esq": mk("jog", "esq", 2000, false),
-    "jog-rei": mk("jog", "rei", 3000, true),
-    "jog-dir": mk("jog", "dir", 2000, false),
+    "bot-esq": mk("bot","esq",2000,false),
+    "bot-rei": mk("bot","rei",3000,true),
+    "bot-dir": mk("bot","dir",2000,false),
+    "jog-esq": mk("jog","esq",2000,false),
+    "jog-rei": mk("jog","rei",3000,true),
+    "jog-dir": mk("jog","dir",2000,false),
   };
+  estado.coroas = { jog: 0, bot: 0 };
 }
 
-// Posição (x%, y%) de cada torre no campo
+// posição de cada torre DENTRO do #campo (%)
 function posicaoTorre(lado, pos) {
-  const y = lado === "bot" ? 8 : 92;
+  const y = lado === "bot" ? 6 : 94;
   const x = pos === "esq" ? 20 : pos === "dir" ? 80 : 50;
   return { x, y };
 }
@@ -49,6 +49,7 @@ function posicaoTorre(lado, pos) {
 // ---------- ELIXIR ----------
 let elixirTimer = null;
 function iniciarElixir() {
+  if (elixirTimer) clearInterval(elixirTimer);
   elixirTimer = setInterval(() => {
     if (!estado.rodando) return;
     if (estado.elixir < CONFIG.elixirMax) {
@@ -59,71 +60,100 @@ function iniciarElixir() {
   }, CONFIG.elixirIntervalo);
 }
 
-// ---------- INICIAR PARTIDA ----------
+// ---------- PARTIDA ----------
 function iniciarPartida() {
   initTorres();
   estado.tempoRestante = CONFIG.duracaoPartida;
+  estado.emProrrogacao = false;
   estado.elixir = CONFIG.elixirInicial;
   estado.tropas = [];
   estado.rodando = true;
 
-  estado.maoJogador = [...CARTAS_FREE];
-  estado.maoBot = [...CARTAS_FREE];
-
-  renderizarMao();
+  // UI
   atualizarHUD();
+  renderizarMao();
+  atualizarTorresUI();
+  limparCampo();
+  document.getElementById("log").innerHTML = "";
+  log("Partida iniciada! 5 minutos. Destrua a torre central para vencer!");
+
   iniciarElixir();
   iniciarLoop();
-  log("Partida iniciada! Anime Royale V0");
+  if (typeof iniciarBot === "function") iniciarBot();
 }
 
-// ---------- LOOP PRINCIPAL ----------
 let loopTimer = null;
+let acumuladorSeg = 0;
 function iniciarLoop() {
   if (loopTimer) clearInterval(loopTimer);
+  acumuladorSeg = 0;
   loopTimer = setInterval(tick, CONFIG.tickMs);
 }
 
-let acumuladorSeg = 0;
 function tick() {
   if (!estado.rodando) return;
-
-  // tempo
   acumuladorSeg += CONFIG.tickMs / 1000;
   if (acumuladorSeg >= 1) {
     acumuladorSeg -= 1;
     estado.tempoRestante--;
     atualizarHUD();
-    if (estado.tempoRestante <= 0) finalizarPartida();
+    if (estado.tempoRestante <= 0) aoAcabarTempo();
   }
-
-  // movimento e combate
   atualizarTropas();
   renderizarTropas();
-  checarVitoria();
 }
 
-// ---------- INVOCAR CARTA ----------
-function invocarCarta(carta, lado) {
-  if (estado.elixir < carta.custo && lado === "jog") {
-    log("Elixir insuficiente!");
-    return false;
+// ---------- TEMPO / VITÓRIA ----------
+function aoAcabarTempo() {
+  if (!estado.emProrrogacao) {
+    // fim dos 5 min: se empatado, prorroga
+    if (estado.coroas.jog === estado.coroas.bot) {
+      estado.emProrrogacao = true;
+      estado.tempoRestante = CONFIG.prorrogacao;
+      log("⏱️ EMPATE! Prorrogação de 1 minuto!");
+    } else {
+      finalizarPartida(estado.coroas.jog > estado.coroas.bot ? "jog" : "bot");
+    }
+  } else {
+    // fim da prorrogação
+    if (estado.coroas.jog === estado.coroas.bot) finalizarPartida(null);
+    else finalizarPartida(estado.coroas.jog > estado.coroas.bot ? "jog" : "bot");
   }
+}
+
+function checarVitoriaImediata() {
+  if (!estado.torres["bot-rei"].viva) { finalizarPartida("jog"); return true; }
+  if (!estado.torres["jog-rei"].viva) { finalizarPartida("bot"); return true; }
+  return false;
+}
+
+function finalizarPartida(vencedor) {
+  if (!estado.rodando) return;
+  estado.rodando = false;
+  if (loopTimer) clearInterval(loopTimer);
+  if (elixirTimer) clearInterval(elixirTimer);
+  if (typeof pararBot === "function") pararBot();
+
+  const msg = vencedor === "jog" ? "🏆 VOCÊ VENCEU!" :
+              vencedor === "bot" ? "💀 BOT VENCEU!" : "🤝 EMPATE!";
+  log("=== " + msg + " ===");
+  document.getElementById("timer").textContent = msg;
+}
+
+// ---------- INVOCAR ----------
+function invocarCarta(carta, lado, x, y) {
   if (lado === "jog") {
+    if (estado.elixir < carta.custo) { log("Elixir insuficiente!"); return false; }
     estado.elixir -= carta.custo;
     atualizarHUD();
   }
-
-  const baseX = lado === "jog" ? 50 : 50;
-  const baseY = lado === "jog" ? 75 : 25;
-
-  for (let i = 0; i < carta.quantidade; i++) {
+  const qtd = carta.quantidade;
+  for (let i = 0; i < qtd; i++) {
     estado.tropas.push({
       id: estado.proximoId++,
-      carta,
-      lado,
-      x: baseX + (i - (carta.quantidade - 1) / 2) * 8,
-      y: baseY + (Math.random() * 6 - 3),
+      carta, lado,
+      x: (x ?? 50) + (i - (qtd - 1) / 2) * 6,
+      y: (y ?? (lado === "jog" ? 80 : 20)) + (Math.random() * 4 - 2),
       hp: carta.hp,
       cooldownAtk: 0,
     });
@@ -133,59 +163,46 @@ function invocarCarta(carta, lado) {
   return true;
 }
 
-// ---------- MOVIMENTO E COMBATE ----------
+// ---------- TROPAS ----------
 function atualizarTropas() {
   const dt = CONFIG.tickMs / 1000;
-
   for (const t of estado.tropas) {
     if (t.hp <= 0) continue;
-
-    // alvo prioritário
     const alvo = acharAlvo(t);
     if (!alvo) continue;
 
     const dist = distancia(t, alvo);
-    const alcanceEfetivo = t.carta.alcance; // distância em % do campo
+    const alcanceEfetivo = t.carta.alcance * 1.5 + 2;
 
     if (dist <= alcanceEfetivo) {
-      // atacar
       t.cooldownAtk -= dt;
       if (t.cooldownAtk <= 0) {
         t.cooldownAtk = t.carta.tempoAtaque;
         aplicarDano(alvo, t.carta.dmg, t);
       }
     } else {
-      // mover
-      const vel = t.carta.velocidade * dt * 2; // escala
-      moverPara(t, alvo, vel);
+      const vel = t.carta.velocidade * dt * 8;
+      moverComPathfinding(t, alvo, vel);
     }
   }
-
-  // remover mortos
   estado.tropas = estado.tropas.filter(t => t.hp > 0);
 }
 
+// Alvo: tropa inimiga mais próxima, senão torre
 function acharAlvo(t) {
-  const ladoInimigo = t.lado === "jog" ? "bot" : "jog";
+  const inimigo = t.lado === "jog" ? "bot" : "jog";
 
-  // Demolidor: só torres/construções
-  if (t.carta.isDemolidor()) {
-    return acharTorreMaisProxima(t, ladoInimigo);
-  }
+  if (t.carta.isDemolidor()) return acharTorreMaisProxima(t, inimigo);
 
-  // tropas inimigas primeiro
   let melhor = null, melhorDist = Infinity;
   for (const o of estado.tropas) {
-    if (o.lado !== ladoInimigo || o.hp <= 0) continue;
-    // voador só pode ser alvo se atacante for Atirador
+    if (o.lado !== inimigo || o.hp <= 0) continue;
     if (o.carta.isVoador() && t.carta.tipo !== TIPO.ATIRADOR) continue;
     const d = distancia(t, o);
     if (d < melhorDist) { melhorDist = d; melhor = o; }
   }
   if (melhor) return melhor;
-
-  // senão, torre
-  return acharTorreMaisProxima(t, ladoInimigo);
+  return acharTorreMaisProxima(t, inimigo);
 }
 
 function acharTorreMaisProxima(t, lado) {
@@ -194,89 +211,88 @@ function acharTorreMaisProxima(t, lado) {
     if (torre.lado !== lado || !torre.viva) continue;
     const p = posicaoTorre(torre.lado, torre.pos);
     const d = Math.hypot(p.x - t.x, p.y - t.y);
-    if (d < melhorDist) { melhorDist = d; melhor = { ...torre, key, ...p }; }
+    if (d < melhorDist) { melhorDist = d; melhor = { key, ...torre, x: p.x, y: p.y }; }
   }
   return melhor;
 }
 
-function distancia(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+function distancia(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+// PATHFINDING: se precisar cruzar o rio, vai até uma ponte primeiro
+function moverComPathfinding(t, alvo, vel) {
+  const noRio = (y) => y > CONFIG.rioYMin && y < CONFIG.rioYMax;
+  const precisaCruzar = noRio((t.y + alvo.y) / 2) && !noRio(t.y) && !noRio(alvo.y);
+  const jaNaPonte = t.x > CONFIG.ponteEsqX - CONFIG.ponteLargura/2 &&
+                    t.x < CONFIG.ponteEsqX + CONFIG.ponteLargura/2 ||
+                    t.x > CONFIG.ponteDirX - CONFIG.ponteLargura/2 &&
+                    t.x < CONFIG.ponteDirX + CONFIG.ponteLargura/2;
+
+  if (precisaCruzar && !jaNaPonte) {
+    // escolhe ponte mais próxima
+    const dEsq = Math.hypot(t.x - CONFIG.ponteEsqX, t.y - 50);
+    const dDir = Math.hypot(t.x - CONFIG.ponteDirX, t.y - 50);
+    const alvoPonteX = dEsq < dDir ? CONFIG.ponteEsqX : CONFIG.ponteDirX;
+    const meioRio = 50;
+    // 1º vai até a entrada da ponte, depois atravessa
+    let destX = alvoPonteX, destY = t.y < meioRio ? CONFIG.rioYMax + 2 : CONFIG.rioYMin - 2;
+    if (Math.abs(t.x - alvoPonteX) < 6) {
+      // já alinhado, atravessa reto
+      destX = alvoPonteX;
+      destY = t.y < 50 ? CONFIG.rioYMax + 3 : CONFIG.rioYMin - 3;
+    }
+    moverPara(t, { x: destX, y: destY }, vel);
+    return;
+  }
+
+  moverPara(t, alvo, vel);
 }
 
 function moverPara(t, alvo, vel) {
-  const dx = alvo.x - t.x;
-  const dy = alvo.y - t.y;
+  const dx = alvo.x - t.x, dy = alvo.y - t.y;
   const d = Math.hypot(dx, dy) || 1;
-  t.x += (dx / d) * vel;
-  t.y += (dy / d) * vel;
+  const passo = Math.min(vel, d);
+  t.x += (dx / d) * passo;
+  t.y += (dy / d) * passo;
 }
 
 function aplicarDano(alvo, dmg, atacante) {
   if (alvo.carta) {
-    // tropa
     alvo.hp -= dmg;
     if (alvo.hp <= 0) log(`${alvo.carta.nome} morreu`);
   } else if (alvo.key) {
-    // torre
     const torre = estado.torres[alvo.key];
     torre.hp -= dmg;
     if (torre.hp <= 0) {
       torre.hp = 0;
       torre.viva = false;
-      log(`Torre ${alvo.key} destruída!`);
-      atualizarTorreUI(alvo.key, torre);
+      if (torre.lado === "bot") estado.coroas.jog++;
+      else estado.coroas.bot++;
+      log(`Torre ${alvo.key} destruída! Coroas: ${estado.coroas.jog} x ${estado.coroas.bot}`);
+      atualizarTorresUI();
+      atualizarHUD();
+      if (torre.maior) checarVitoriaImediata();
     } else {
       atualizarTorreUI(alvo.key, torre);
     }
   }
 }
 
-// ---------- VITÓRIA ----------
-function checarVitoria() {
-  const reiBot = estado.torres["bot-rei"].viva;
-  const reiJog = estado.torres["jog-rei"].viva;
-  if (!reiBot) { finalizarPartida("jog"); return; }
-  if (!reiJog) { finalizarPartida("bot"); return; }
-}
-
-function finalizarPartida(vencedor) {
-  if (!estado.rodando) return;
-  estado.rodando = false;
-  clearInterval(loopTimer);
-  clearInterval(elixirTimer);
-
-  if (!vencedor) {
-    // contar torres
-    const tJog = Object.values(estado.torres).filter(t => t.lado === "jog" && t.viva).length;
-    const tBot = Object.values(estado.torres).filter(t => t.lado === "bot" && t.viva).length;
-    if (tJog > tBot) vencedor = "jog";
-    else if (tBot > tJog) vencedor = "bot";
-  }
-
-  const msg = vencedor === "jog" ? "🏆 VOCÊ VENCEU!" :
-              vencedor === "bot" ? "💀 BOT VENCEU!" : "🤝 EMPATE!";
-  log("=== " + msg + " ===");
-  document.getElementById("timer").textContent = msg;
-}
-
 // ---------- RENDER ----------
 function renderizarMao() {
   const mao = document.getElementById("mao");
   mao.innerHTML = "";
-  for (const carta of estado.maoJogador) {
+  for (const carta of getDeckCartas()) {
     const div = document.createElement("div");
     div.className = "carta";
-    const bloqueada = estado.elixir < carta.custo;
-    if (bloqueada) div.classList.add("bloqueada");
+    if (estado.elixir < carta.custo) div.classList.add("bloqueada");
     div.innerHTML = `
       <div class="nome">${carta.emoji} ${carta.nome}</div>
       <div class="tipo">${carta.tipo}${carta.subtipos.length ? " / " + carta.subtipos.join(",") : ""}</div>
       <div class="custo">💧 ${carta.custo}</div>
-      <div style="font-size:9px">HP ${carta.hp} | DMG ${carta.dmg}</div>
-    `;
+      <div style="font-size:9px">HP ${carta.hp} | DMG ${carta.dmg}</div>`;
     div.onclick = () => {
       if (!estado.rodando) return;
-      if (invocarCarta(carta, "jog")) renderizarMao();
+      if (invocarCarta(carta, "jog", 50, 80)) renderizarMao();
     };
     mao.appendChild(div);
   }
@@ -284,9 +300,7 @@ function renderizarMao() {
 
 function renderizarTropas() {
   const campo = document.getElementById("campo");
-  // limpa tropas antigas
   document.querySelectorAll(".tropa").forEach(e => e.remove());
-
   for (const t of estado.tropas) {
     const el = document.createElement("div");
     el.className = "tropa " + t.lado;
@@ -297,41 +311,59 @@ function renderizarTropas() {
   }
 }
 
+function limparCampo() {
+  document.querySelectorAll(".tropa").forEach(e => e.remove());
+}
+
 function atualizarHUD() {
   const m = Math.floor(estado.tempoRestante / 60);
   const s = estado.tempoRestante % 60;
-  document.getElementById("timer").textContent =
-    `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  const timerEl = document.getElementById("timer");
+  if (timerEl) {
+    timerEl.textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}` +
+      (estado.emProrrogacao ? " (PRORROGAÇÃO)" : "");
+  }
+  const elixirNum = document.getElementById("elixir-num");
+  if (elixirNum) elixirNum.textContent = estado.elixir;
+  const fill = document.getElementById("elixir-fill");
+  if (fill) fill.style.width = (estado.elixir / CONFIG.elixirMax * 100) + "%";
 
-  document.getElementById("elixir-num").textContent = estado.elixir;
-  document.getElementById("elixir-fill").style.width =
-    (estado.elixir / CONFIG.elixirMax * 100) + "%";
+  const cj = document.getElementById("coroa-jog");
+  const cb = document.getElementById("coroa-bot");
+  if (cj) cj.textContent = estado.coroas.jog;
+  if (cb) cb.textContent = estado.coroas.bot;
+}
+
+function atualizarTorresUI() {
+  const mapa = {
+    "bot-esq":"torre-bot-esq","bot-rei":"torre-bot-rei","bot-dir":"torre-bot-dir",
+    "jog-esq":"torre-jog-esq","jog-rei":"torre-jog-rei","jog-dir":"torre-jog-dir",
+  };
+  for (const [key, id] of Object.entries(mapa)) {
+    const el = document.getElementById(id);
+    const t = estado.torres[key];
+    if (!el || !t) continue;
+    el.querySelector(".hp").textContent = Math.max(0, Math.round(t.hp));
+    el.style.opacity = t.viva ? 1 : 0.3;
+  }
 }
 
 function atualizarTorreUI(key, torre) {
   const mapa = {
-    "bot-esq": "torre-bot-esq",
-    "bot-rei": "torre-bot-rei",
-    "bot-dir": "torre-bot-dir",
-    "jog-esq": "torre-jog-esq",
-    "jog-rei": "torre-jog-rei",
-    "jog-dir": "torre-jog-dir",
+    "bot-esq":"torre-bot-esq","bot-rei":"torre-bot-rei","bot-dir":"torre-bot-dir",
+    "jog-esq":"torre-jog-esq","jog-rei":"torre-jog-rei","jog-dir":"torre-jog-dir",
   };
   const el = document.getElementById(mapa[key]);
   if (!el) return;
-  el.querySelector(".hp").textContent = torre.hp;
-  if (!torre.viva) el.style.opacity = 0.3;
+  el.querySelector(".hp").textContent = Math.max(0, Math.round(torre.hp));
+  el.style.opacity = torre.viva ? 1 : 0.3;
 }
 
 function log(msg) {
   const el = document.getElementById("log");
+  if (!el) return;
   const p = document.createElement("div");
   p.textContent = "> " + msg;
   el.appendChild(p);
   el.scrollTop = el.scrollHeight;
 }
-
-// ---------- START ----------
-window.addEventListener("load", () => {
-  iniciarPartida();
-});
