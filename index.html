@@ -3,47 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Anime Royale - V0</title>
+  <title>Anime Royale - V0.1</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <h1>Anime Royale <span class="v0">V0</span></h1>
 
-  <div id="hud-topo">
-    <div id="timer">03:00</div>
-    <div id="elixir-container">
-      <span>Elixir:</span>
-      <div id="elixir-barra"><div id="elixir-fill"></div></div>
-      <span id="elixir-num">5</span>
-    </div>
+  <!-- ===== TELA DE LOADING ===== -->
+  <div id="tela-loading" class="tela ativa">
+    <h1 class="logo">ANIME ROYALE</h1>
+    <div id="barra-loading"><div id="barra-fill"></div></div>
+    <div id="loading-pct">0%</div>
   </div>
 
-  <div id="arena">
-    <!-- Torres do BOT (topo) -->
-    <div class="linha-torres">
-      <div class="torre" id="torre-bot-esq" data-lado="bot">🏰<br><span class="hp">2000</span></div>
-      <div class="torre principal" id="torre-bot-rei" data-lado="bot">👑<br><span class="hp">3000</span></div>
-      <div class="torre" id="torre-bot-dir" data-lado="bot">🏰<br><span class="hp">2000</span></div>
+  <!-- ===== MENU PRINCIPAL ===== -->
+  <div id="tela-menu" class="tela">
+    <h1 class="logo">ANIME ROYALE</h1>
+    <div class="menu-botoes">
+      <button class="btn-menu" id="btn-jogar">JOGAR</button>
+      <button class="btn-menu" id="btn-deck">DECK</button>
+      <button class="btn-menu" id="btn-quest">QUEST</button>
+      <button class="btn-menu" id="btn-bau">BAU</button>
     </div>
-
-    <!-- Campo de batalha -->
-    <div id="campo">
-      <div id="rio">~ ~ ~ RIO ~ ~ ~</div>
-    </div>
-
-    <!-- Torres do Jogador (baixo) -->
-    <div class="linha-torres">
-      <div class="torre" id="torre-jog-esq" data-lado="jog">🏰<br><span class="hp">2000</span></div>
-      <div class="torre principal" id="torre-jog-rei" data-lado="jog">👑<br><span class="hp">3000</span></div>
-      <div class="torre" id="torre-jog-dir" data-lado="jog">🏰<br><span class="hp">2000</span></div>
-    </div>
+    <div id="menu-aviso"></div>
   </div>
 
-  <div id="mao"></div>
-  <div id="log"></div>
+  <!-- ===== TELA DECK ===== -->
+  <div id="tela-deck" class="tela">
+    <h1 class="logo">SEU DECK <span id="deck-contador">0/6</span></h1>
+    <div id="deck-slots"></div>
+    <h2 class="subtitulo">CARTAS DISPONÍVEIS</h2>
+    <div id="colecao"></div>
+    <button class="btn-menu" id="btn-voltar-deck">VOLTAR</button>
+  </div>
+
+  <!-- ===== TELA PARTIDA ===== -->
+  <div id="tela-partida" class="tela">
+    <div id="hud-topo">
+      <div id="timer">05:00</div>
+      <div id="coroas">
+        <span class="coroa jog">👑 <span id="coroa-jog">0</span></span>
+        <span class="coroa bot">👑 <span id="coroa-bot">0</span></span>
+      </div>
+      <div id="elixir-container">
+        <div id="elixir-barra"><div id="elixir-fill"></div></div>
+        <span id="elixir-num">5</span>
+      </div>
+    </div>
+
+    <div id="arena">
+      <!-- Torres do BOT (topo) -->
+      <div class="linha-torres topo">
+        <div class="torre menor" id="torre-bot-esq" data-lado="bot">🏰<br><span class="hp">2000</span></div>
+        <div class="torre maior" id="torre-bot-rei" data-lado="bot">👑<br><span class="hp">3000</span></div>
+        <div class="torre menor" id="torre-bot-dir" data-lado="bot">🏰<br><span class="hp">2000</span></div>
+      </div>
+
+      <!-- Campo -->
+      <div id="campo">
+        <div id="rio"></div>
+        <div class="ponte" id="ponte-esq"></div>
+        <div class="ponte" id="ponte-dir"></div>
+      </div>
+
+      <!-- Torres do Jogador (baixo) -->
+      <div class="linha-torres baixo">
+        <div class="torre menor" id="torre-jog-esq" data-lado="jog">🏰<br><span class="hp">2000</span></div>
+        <div class="torre maior" id="torre-jog-rei" data-lado="jog">👑<br><span class="hp">3000</span></div>
+        <div class="torre menor" id="torre-jog-dir" data-lado="jog">🏰<br><span class="hp">2000</span></div>
+      </div>
+    </div>
+
+    <div id="mao"></div>
+    <div id="log"></div>
+    <button id="btn-sair-partida" style="margin-top:6px;background:#552222;">SAIR</button>
+  </div>
 
   <script src="js/personagem.js"></script>
   <script src="js/sistemas.js"></script>
   <script src="js/bot.js"></script>
+  <script src="js/menu.js"></script>
 </body>
 </html>
