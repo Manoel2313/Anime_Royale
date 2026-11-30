@@ -1,6 +1,5 @@
 // ==========================================
-// ANIME ROYALE - personagem.js (V0.2)
-// Rework dos status + escala em metros (arena 15x45)
+// ANIME ROYALE - personagem.js (V0.3)
 // ==========================================
 
 const RARIDADE = {
@@ -15,9 +14,7 @@ const TIPO = {
 };
 
 const SUBTIPO = { VOADOR: "Voador", GRUPO: "Grupo" };
-
-// ARENA em metros (largura x altura)
-const ARENA = { largura: 15, altura: 45 };
+const ARENA = { largura: 15, altura: 45 }; // 15x45 metros
 
 class Personagem {
   constructor(cfg) {
@@ -28,8 +25,8 @@ class Personagem {
     this.hp = cfg.hp;
     this.hpMax = cfg.hp;
     this.dmg = cfg.dmg;
-    this.alcance = cfg.alcance;        // em METROS
-    this.velocidade = cfg.velocidade;  // 1 = base
+    this.alcance = cfg.alcance;
+    this.velocidade = cfg.velocidade;
     this.tempoAtaque = cfg.tempoAtaque;
     this.custo = cfg.custo;
     this.quantidade = cfg.quantidade || 1;
@@ -41,9 +38,6 @@ class Personagem {
   isDemolidor() { return this.tipo === TIPO.DEMOLIDOR; }
 }
 
-// ==========================================
-// STATUS REWORK V0.2
-// ==========================================
 const CARTAS_FREE = [
   new Personagem({ nome: "Boxing", raridade: RARIDADE.COMUM, tipo: TIPO.COMBATENTE,
     hp: 100, dmg: 30, alcance: 2, velocidade: 1, tempoAtaque: 1.0, custo: 3, emoji: "🥊" }),
